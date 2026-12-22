@@ -105,7 +105,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px so
 
 JS = """
 const cart={};
-function add(id,name,price){cart[id]=cart[id]||{name,price,qty:0};cart[id].qty++;render();}
+function add(id){const m=MENU[id];if(!m)return;cart[id]=cart[id]||{name:m.name,price:m.price,qty:0};cart[id].qty++;render();}
 function render(){let t=0,h='';for(const id in cart){const i=cart[id];t+=i.price*i.qty;
 h+=`<div class="item"><span>${i.name} × ${i.qty}</span><span class="price">${i.price*i.qty} ر.س</span></div>`;}
 document.getElementById('cart').innerHTML=h||'<p class="muted">السلة فارغة، ضيف وجبة.</p>';
@@ -134,6 +134,8 @@ def page(title, body):
 
 def home_page():
     conn = db()
+    menu = {str(it["id"]): {"name": it["name"], "price": it["price"]}
+            for it in conn.execute("SELECT * FROM menu_items ORDER BY id")}
     restaurants = conn.execute("SELECT * FROM restaurants ORDER BY id").fetchall()
     parts = ['<section class="hero"><h1>جوعان؟ طلبك يوصل <span>بسرعة</span></h1>'
              '<p>اختر مطعمًا ووجبة، واطلب. العميل يطلب فقط، والمالك يقبل الطلب.</p></section><main>']
@@ -145,7 +147,7 @@ def home_page():
                 f'<div class="item"><div><b>{html.escape(it["name"])}</b>'
                 f'<div class="muted">{html.escape(it["description"])}</div></div>'
                 f'<div><span class="price">{it["price"]:g} ر.س</span> '
-                f'<button onclick="add({it["id"]},{json.dumps(it["name"], ensure_ascii=False)},{it["price"]:g})">أضف</button></div></div>')
+                f'<button type="button" onclick="add({it["id"]})">أضف</button></div></div>')
         parts.append("</section>")
     conn.close()
     parts.append("""<section class="card"><h2>سلتك</h2><div id="cart"></div>
@@ -153,8 +155,8 @@ def home_page():
 <label>الاسم<input id="name" autocomplete="name"></label>
 <label>رقم الجوال<input id="phone" inputmode="tel" autocomplete="tel"></label>
 <label>العنوان<textarea id="address" rows="2"></textarea></label>
-<button onclick="checkout()">إرسال الطلب</button><p id="msg"></p></section></main>
-<script>""" + JS + "</script>")
+<button type="button" onclick="checkout()">إرسال الطلب</button><p id="msg"></p></section></main>
+<script>const MENU=""" + json.dumps(menu, ensure_ascii=False).replace("<", "\\u003c") + ";" + JS + "</script>")
     return page("سريع SAREE", "".join(parts))
 
 
